@@ -1,0 +1,40 @@
+name: Java CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: orm_test
+          POSTGRES_USER: orm_test
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U orm_test -d orm_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B -ntp clean verify
+      - run: mvn -B -ntp test
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/orm_test
+          TEST_DB_USER: orm_test
+          TEST_DB_PASSWORD: ci_test_password
+      - run: docker compose config --quiet
+        env:
+          POSTGRES_PASSWORD: ci_test_password

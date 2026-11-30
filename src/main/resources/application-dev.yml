@@ -1,0 +1,2 @@
+academy:
+  demo: ${DEMO_DATA:true}
